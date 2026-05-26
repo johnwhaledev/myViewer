@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyd
+.venv/
+venv/
+env/
+*.egg-info/
+
+# Dati e output
+data/
+*.csv
+*.txt
+!requirements.txt
+
+# IDE e OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Env
+.env
+
+# Documenti interni di sviluppo
+PLAN.md
+JOURNAL.md
+SPECS.md
+_archive/

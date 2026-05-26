@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visual Codebase Architecture Mapper</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310b981' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='16' y='16' width='6' height='6' rx='1'/%3E%3Crect x='2' y='16' width='6' height='6' rx='1'/%3E%3Crect x='9' y='2' width='6' height='6' rx='1'/%3E%3Cpath d='M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3'/%3E%3Cpath d='M12 12V8'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/vendor/pico.css">
+    <script src="/vendor/tailwind/tailwind.min.js"></script>
+    <script src="/vendor/alpine.min.js" defer></script>
+    <script src="/vendor/lucide/lucide.min.js"></script>
+    <script src="/vendor/vis-network/vis-network.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #10b981; /* Smeraldo moderno */
+        }
+        body {
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+        .dead-card {
+            border-left: 4px solid #ef4444 !important;
+            background-color: rgba(239, 68, 68, 0.05);
+        }
+        .active-card {
+            border-left: 4px solid #10b981 !important;
+        }
+        .focus-glow {
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+            border: 1px solid #10b981 !important;
+        }
+        .dead-glow {
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.4);
+            border: 1px solid #ef4444 !important;
+        }
+    </style>
+</head>
+<body class="bg-[#111827] text-gray-100 min-h-screen">
+
+    <header class="border-b border-gray-800 bg-[#1f2937] py-4 px-6 mb-6">
+        <div class="w-full flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-500/10 p-2 rounded-lg text-emerald-400">
+                    <i data-lucide="network" class="w-8 h-8"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold text-white m-0 tracking-tight flex items-center gap-2">
+                        Codebase Visual Mapper
+                    </h1>
+                    <p class="text-xs text-gray-400 m-0">Strumento di monitoraggio architettura e orfani di codice</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <a href="/manual" target="_blank" class="text-xs px-3 py-1.5 bg-[#111827] border border-gray-700 hover:border-emerald-600 text-gray-300 hover:text-emerald-400 rounded transition-colors no-underline flex items-center gap-1.5">
+                    <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Manuale
+                </a>
+                <span class="text-xs text-gray-600 px-3 py-1 bg-[#111827] rounded border border-gray-800">
+                    FastAPI • Alpine.js • Pico.css • Tailwind • vis-network • Lucide
+                </span>
+            </div>
+        </div>
+    </header>
+
+    <main class="w-full px-6 pb-12" x-data="{
+        searchPath: '',
+        data: null,
+        loading: false,
+        errorMessage: '',
+        selectedFile: null,
+        filterOnlyDead: false,
+        searchQuery: '',
+        network: null,
+        previewData: null,
+        previewLoading: false,
+
+        init() {
+            this.$nextTick(() => { lucide.createIcons(); });
+            this.$watch('data', (newData) => {
+                this.$nextTick(() => {
+                    lucide.createIcons();
+                    if (newData) this.renderGraph();
+                });
+            });
+            this.$watch('selectedFile', (f) => {
+                this.$nextTick(() => { lucide.createIcons(); });
+                this.previewData = null;
+                this.fetchPreview(f);
+            });
+            const graphEl = document.getElementById('network-graph');
+            if (graphEl) {
+                new ResizeObserver(() => {
+                    if (this.network) { this.network.redraw(); this.network.fit(); }
+                }).observe(graphEl);
+            }
+        },
+
+        async fetchPreview(filePath) {
+            if (!filePath || !this.data) return;
+            this.previewLoading = true;
+            try {
+                const root = encodeURIComponent(this.data.project_metadata.root);
+                const file = encodeURIComponent(filePath);
+                const res = await fetch(`/api/preview?root=${root}&file=${file}`);
+                this.previewData = res.ok ? await res.json() : null;
+            } catch { this.previewData = null; }
+            this.previewLoading = false;
+        },
+
+        async scan(demo = false) {
+            this.loading = true;
+            this.errorMessage = '';
+            this.selectedFile = null;
+            const pathToSend = demo ? 'demo' : this.searchPath;
+
+            try {
+                const response = await fetch(`/api/scan?path=${encodeURIComponent(pathToSend)}`);
+                if (!response.ok) {
+                    const err = await response.json();
+                    throw new Error(err.detail || 'Impossibile completare la scansione');
+                }
+                this.data = await response.json();
+            } catch (e) {
+                this.errorMessage = e.message;
+                this.data = null;
+            } finally {
+                this.loading = false;
+            }
+        },
+
+        // Gestione opacità selettiva per il Visual Management
+        isDimmed(filePath) {
+            if (!this.selectedFile) return false;
+            if (this.selectedFile === filePath) return false;
+
+            // Un nodo è connesso se c'è un link dove il sorgente o la destinazione è il file selezionato
+            const isConnected = this.data.links.some(link => 
+                (link.source === this.selectedFile && link.target === filePath) ||
+                (link.target === this.selectedFile && link.source === filePath)
+            );
+
+            return !isConnected;
+        },
+
+        getConnectedEntities() {
+            if (!this.selectedFile) return [];
+            return this.data.links.filter(link => 
+                link.source === this.selectedFile || link.target === this.selectedFile
+            );
+        },
+
+        getFileByPath(path) {
+            return this.data.files.find(f => f.path === path);
+        },
+
+        renderGraph() {
+            const container = document.getElementById('network-graph');
+            if (!container || !this.data) return;
+            if (this.network) { this.network.destroy(); this.network = null; }
+
+            const layerColors = {
+                router:   { bg: '#0d1f3c', border: '#3b82f6' },
+                core:     { bg: '#0a1a10', border: '#10b981' },
+                internal: { bg: '#1a0f2e', border: '#8b5cf6' },
+                utils:    { bg: '#1a1a1a', border: '#9ca3af' },
+                frontend: { bg: '#160f2d', border: '#a78bfa' },
+                config:   { bg: '#1f1500', border: '#f59e0b' },
+                model:    { bg: '#001520', border: '#06b6d4' },
+                test:     { bg: '#111827', border: '#475569' },
+                module:   { bg: '#111827', border: '#4b5563' },
+            };
+            const self = this;
+
+            const nodes = new vis.DataSet(this.data.files.map(f => {
+                const lc = layerColors[f.layer] || layerColors.module;
+                const isHub = (f.incoming_count || 0) >= 3;
+                return {
+                    id: f.path,
+                    label: f.name,
+                    title: `${f.path}\\nlayer: ${f.layer}\\nincoming: ${f.incoming_count || 0}`,
+                    color: {
+                        background: f.is_dead ? '#450a0a' : lc.bg,
+                        border: f.is_dead ? '#ef4444' : lc.border,
+                        highlight: { background: '#78350f', border: '#f59e0b' },
+                        hover: { background: '#1c1917', border: '#f59e0b' }
+                    },
+                    font: { color: f.is_dead ? '#fca5a5' : '#e5e7eb', size: isHub ? 14 : 12, face: 'monospace' },
+                    shape: 'box',
+                    margin: { top: isHub ? 10 : 7, bottom: isHub ? 10 : 7, left: isHub ? 14 : 10, right: isHub ? 14 : 10 },
+                    borderWidth: f.is_dead ? 2 : isHub ? 3 : 1,
+                    shadow: isHub ? { enabled: true, color: lc.border + '66', size: 12, x: 0, y: 0 } : false,
+                };
+            }));
+
+            const edges = new vis.DataSet(this.data.links.map((l, i) => ({
+                id: i,
+                from: l.source,
+                to: l.target,
+                label: l.type === 'HTTP_CALL' ? l.details : '',
+                color: { color: l.type === 'HTTP_CALL' ? '#10b981' : '#4b5563', highlight: '#f59e0b' },
+                dashes: l.type === 'IMPORT',
+                arrows: { to: { enabled: true, scaleFactor: 0.7 } },
+                font: { color: '#9ca3af', size: 10, align: 'middle', strokeWidth: 0 },
+                smooth: { type: 'cubicBezier', forceDirection: 'vertical', roundness: 0.4 },
+                width: l.type === 'HTTP_CALL' ? 2 : 1,
+            })));
+
+            this.network = new vis.Network(container, { nodes, edges }, {
+                physics: {
+                    solver: 'forceAtlas2Based',
+                    forceAtlas2Based: { gravitationalConstant: -60, springLength: 120, springConstant: 0.08 },
+                    stabilization: { iterations: 150, fit: true }
+                },
+                layout: { improvedLayout: true },
+                interaction: { hover: true, tooltipDelay: 200, zoomView: true },
+                nodes: { shadow: { enabled: true, size: 8, x: 2, y: 2 } },
+            });
+
+            this.network.once('stabilized', () => {
+                this.network.fit({ animation: { duration: 600, easingFunction: 'easeInOutQuad' } });
+            });
+
+            this.network.on('click', params => {
+                if (params.nodes.length > 0) self.selectedFile = params.nodes[0];
+                else if (params.edges.length === 0) self.selectedFile = null;
+            });
+        },
+
+        downloadJson() {
+            const blob = new Blob([JSON.stringify(this.data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'architecture.json';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+    }">
+
+        <!-- Form di Scansione Progetto -->
+        <section class="bg-[#1f2937] p-6 rounded-xl border border-gray-800 mb-8 shadow-xl">
+            <div class="flex flex-col md:flex-row gap-4 items-end">
+                <div class="flex-grow">
+                    <label class="block text-sm font-medium text-gray-300 mb-2">
+                        Percorso cartella del tuo progetto (Locale)
+                    </label>
+                    <fieldset role="group" class="m-0 flex w-full">
+                        <input type="text" x-model="searchPath" 
+                               placeholder="Esempio: /user/projects/mia-fastapi-app" 
+                               class="bg-[#111827] border-gray-700 text-white w-full rounded-l-md py-2 px-3 focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500">
+                        <button @click="scan(false)" :aria-busy="loading" class="bg-emerald-600 hover:bg-emerald-500 border-none rounded-r-md px-6 text-white font-semibold transition-all">
+                            Scansiona Ora
+                        </button>
+                    </fieldset>
+                </div>
+                <div class="flex gap-2 w-full md:w-auto">
+                    <button @click="scan(true)" class="secondary outline w-full md:w-auto whitespace-nowrap py-2 px-4 transition-all">
+                        ✨ Carica Progetto Demo
+                    </button>
+                </div>
+            </div>
+
+            <template x-if="errorMessage">
+                <div class="mt-4 p-4 bg-red-900/20 border border-red-500/30 rounded-lg text-red-400 text-sm flex items-center gap-2">
+                    <i data-lucide="alert-circle" class="w-5 h-5 flex-shrink-0"></i>
+                    <span x-text="errorMessage"></span>
+                </div>
+            </template>
+        </section>
+
+        <!-- Dashboard Principale -->
+        <template x-if="data">
+            <div>
+                <!-- Pannello Metadati e Statistiche Generali -->
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded">
+                            <span x-text="data.project_metadata.is_demo ? 'Modalità Demo Attiva' : 'Scansione Reale completata'"></span>
+                        </span>
+                        <h3 class="text-lg font-bold text-white mt-1 mb-0" x-text="data.project_metadata.root"></h3>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <span class="text-xs text-gray-400">
+                            Scansione eseguita il: <span class="font-semibold text-gray-200" x-text="new Date(data.project_metadata.scan_timestamp).toLocaleString('it-IT')"></span>
+                        </span>
+                        <button @click="downloadJson()" class="text-xs py-1.5 px-3 m-0 bg-indigo-600 hover:bg-indigo-500 border-none rounded text-white font-semibold flex items-center gap-1.5 transition-all">
+                            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                            Esporta architecture.json
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Schede Statistiche di Visual Management -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+                    <div class="bg-[#1f2937] p-4 rounded-xl border border-gray-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-gray-400 uppercase font-semibold m-0">File Totali</p>
+                            <h4 class="text-2xl font-black text-white m-0 mt-1" x-text="data.files.length">0</h4>
+                        </div>
+                        <div class="text-blue-400 bg-blue-500/10 p-2 rounded-lg"><i data-lucide="files" class="w-6 h-6"></i></div>
+                    </div>
+
+                    <div class="bg-[#1f2937] p-4 rounded-xl border border-gray-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-red-400 uppercase font-semibold m-0">File Morti / Orfani</p>
+                            <h4 class="text-2xl font-black text-red-400 m-0 mt-1" x-text="data.files.filter(f => f.is_dead).length">0</h4>
+                        </div>
+                        <div class="text-red-400 bg-red-500/10 p-2 rounded-lg"><i data-lucide="alert-triangle" class="w-6 h-6"></i></div>
+                    </div>
+
+                    <div class="bg-[#1f2937] p-4 rounded-xl border border-gray-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-emerald-400 uppercase font-semibold m-0">Connessioni Rilevate</p>
+                            <h4 class="text-2xl font-black text-emerald-400 m-0 mt-1" x-text="data.links.length">0</h4>
+                        </div>
+                        <div class="text-emerald-400 bg-emerald-500/10 p-2 rounded-lg"><i data-lucide="git-branch" class="w-6 h-6"></i></div>
+                    </div>
+
+                    <div class="bg-[#1f2937] p-4 rounded-xl border border-gray-800 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-purple-400 uppercase font-semibold m-0">Rotte API Esposte</p>
+                            <h4 class="text-2xl font-black text-purple-400 m-0 mt-1" x-text="data.files.reduce((acc, f) => acc + f.exports_api.length, 0)">0</h4>
+                        </div>
+                        <div class="text-purple-400 bg-purple-500/10 p-2 rounded-lg"><i data-lucide="webhook" class="w-6 h-6"></i></div>
+                    </div>
+                </div>
+
+                <!-- Layout 2 colonne: File Explorer | Grafo + Dettagli -->
+                <div class="grid grid-cols-1 lg:grid-cols-10 gap-6 items-stretch">
+
+                    <!-- COLONNA SINISTRA: Esploratore File (5/12) -->
+                    <section class="lg:col-span-3 bg-[#1f2937] p-5 rounded-xl border border-gray-800 flex flex-col">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-md font-bold text-white m-0">Codebase File Explorer</h3>
+                            <button class="text-xs py-1 px-2 m-0 bg-[#111827] border border-gray-700 hover:border-gray-500 text-gray-300"
+                                    @click="filterOnlyDead = !filterOnlyDead">
+                                <span x-text="filterOnlyDead ? 'Mostra Tutti' : 'Filtra Solo Morti ⚠️'"></span>
+                            </button>
+                        </div>
+
+                        <input type="text" x-model="searchQuery" placeholder="Cerca file nel progetto..." 
+                               class="bg-[#111827] border-gray-700 text-xs py-2 px-3 mb-4 w-full rounded focus:border-emerald-500">
+
+                        <!-- Lista File -->
+                        <div class="space-y-2 flex-1 min-h-0 overflow-y-auto pr-2">
+                            <template x-for="file in data.files.filter(f => (!filterOnlyDead || f.is_dead) && (searchQuery === '' || f.path.toLowerCase().includes(searchQuery.toLowerCase())))">
+                                <div class="p-3 rounded-lg border border-gray-800 transition-all cursor-pointer flex items-center justify-between"
+                                     :class="{
+                                         'dead-card': file.is_dead,
+                                         'active-card': !file.is_dead,
+                                         'opacity-20': isDimmed(file.path),
+                                         'focus-glow': selectedFile === file.path && !file.is_dead,
+                                         'dead-glow': selectedFile === file.path && file.is_dead,
+                                         'bg-[#1c2533]': selectedFile === file.path,
+                                         'bg-[#111827]': selectedFile !== file.path
+                                     }"
+                                     @click="selectedFile = (selectedFile === file.path) ? null : file.path">
+                                    <div class="flex items-center gap-3 min-w-0">
+                                        <span class="p-1.5 rounded flex-shrink-0" :class="file.is_dead ? 'text-red-400 bg-red-500/10' : 'text-emerald-400 bg-emerald-500/10'">
+                                            <i :data-lucide="file.type === '.py' ? 'code-2' : (file.type === '.html' ? 'layout' : 'braces')" class="w-4 h-4"></i>
+                                        </span>
+                                        <div class="min-w-0">
+                                            <div class="flex items-center gap-1.5 flex-wrap">
+                                                <p class="text-sm font-semibold text-white m-0" x-text="file.name"></p>
+                                                <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wide flex-shrink-0"
+                                                      :style="{'background': {'router':'#0d1f3c','core':'#0a1a10','internal':'#1a0f2e','config':'#1f1500','utils':'#1a1a1a','frontend':'#160f2d','model':'#001520','test':'#111827','module':'#111827'}[file.layer] || '#111827', 'color': {'router':'#3b82f6','core':'#10b981','internal':'#8b5cf6','config':'#f59e0b','utils':'#9ca3af','frontend':'#a78bfa','model':'#06b6d4','test':'#475569','module':'#4b5563'}[file.layer] || '#4b5563', 'border': '1px solid currentColor'}"
+                                                      x-text="file.layer"></span>
+                                                <template x-if="file.incoming_count >= 3">
+                                                    <span class="text-[9px] px-1.5 py-0.5 rounded font-bold bg-amber-900/40 text-amber-400 border border-amber-700/50 flex-shrink-0">HUB ⬡</span>
+                                                </template>
+                                            </div>
+                                            <p class="text-xs text-gray-500 m-0 truncate" x-text="file.path"></p>
+                                        </div>
+                                    </div>
+                                    <div class="text-right flex items-center gap-1.5 flex-shrink-0">
+                                        <template x-if="file.incoming_count > 0">
+                                            <span class="text-[10px] text-gray-500" x-text="'↙' + file.incoming_count" title="Dipendenze entranti"></span>
+                                        </template>
+                                        <span class="text-xs text-gray-600" x-text="file.size_kb + 'k'"></span>
+                                        <template x-if="file.is_dead">
+                                            <span class="text-red-500" title="File Morto / Orfano">⚠️</span>
+                                        </template>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+                    </section>
+
+                    <!-- COLONNA DESTRA: Solo Grafo (7/12) -->
+                    <section class="lg:col-span-7 flex flex-col" style="min-width:0">
+
+                        <!-- Grafo Architetturale -->
+                        <div class="bg-[#1f2937] rounded-xl border border-gray-800 overflow-hidden flex flex-col flex-1">
+                            <div class="flex items-center justify-between px-4 py-2.5 border-b border-gray-800">
+                                <h3 class="text-sm font-bold text-white m-0 flex items-center gap-2">
+                                    <i data-lucide="network" class="w-4 h-4 text-emerald-400"></i>
+                                    Architecture Graph
+                                </h3>
+                                <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] text-gray-500">
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:#0d1f3c;border:1.5px solid #3b82f6"></span>router</span>
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:#0a1a10;border:1.5px solid #10b981"></span>core</span>
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:#1a0f2e;border:1.5px solid #8b5cf6"></span>internal</span>
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:#1f1500;border:1.5px solid #f59e0b"></span>config</span>
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:#1a1a1a;border:1.5px solid #9ca3af"></span>utils</span>
+                                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-sm inline-block" style="background:#450a0a;border:1.5px solid #ef4444"></span>morto</span>
+                                    <span class="text-gray-700">·</span>
+                                    <span class="flex items-center gap-1"><span class="w-3 h-0.5 bg-emerald-500 inline-block"></span>HTTP</span>
+                                    <span class="flex items-center gap-1 text-amber-400">⬡hub</span>
+                                </div>
+                            </div>
+                            <div id="network-graph" style="flex: 1; min-height: 300px; max-height: calc(100vh - 160px); background: #0d1117;"></div>
+                        </div>
+
+                    </section>
+
+                </div>
+
+                <!-- Pannelli Dettaglio: larghezza piena sotto il grid -->
+                <div class="mt-6 space-y-4">
+
+                        <!-- Pannello Flussi (solo se file selezionato) -->
+                        <div class="bg-[#1f2937] p-5 rounded-xl border border-gray-800">
+                            <h3 class="text-md font-bold text-white mb-4 flex items-center gap-2">
+                                <i data-lucide="workflow" class="w-5 h-5 text-emerald-400"></i>
+                                Interactive Dependency Flow
+                            </h3>
+
+                            <template x-if="!selectedFile">
+                                <div class="py-12 text-center text-gray-500 border-2 border-dashed border-gray-800 rounded-lg">
+                                    <i data-lucide="mouse-pointer-click" class="w-10 h-10 mx-auto mb-3 text-gray-600"></i>
+                                    <p class="text-sm m-0">Seleziona un file dall'esploratore a sinistra per illuminare le sue connessioni ed esaminarne il flusso.</p>
+                                </div>
+                            </template>
+
+                            <template x-if="selectedFile">
+                                <div>
+                                    <!-- Header del File Selezionato -->
+                                    <div class="flex justify-between items-start mb-6 pb-4 border-b border-gray-800">
+                                        <div>
+                                            <div class="flex items-center gap-2">
+                                                <h4 class="text-lg font-bold text-white m-0" x-text="getFileByPath(selectedFile).name"></h4>
+                                                <span class="px-2 py-0.5 text-xs rounded" 
+                                                      :class="getFileByPath(selectedFile).is_dead ? 'bg-red-500/20 text-red-400' : 'bg-emerald-500/20 text-emerald-400'"
+                                                      x-text="getFileByPath(selectedFile).is_dead ? 'Inutilizzato / Orfano' : 'Attivo'">
+                                                </span>
+                                            </div>
+                                            <p class="text-xs text-gray-400 m-0 mt-1" x-text="selectedFile"></p>
+                                        </div>
+                                        <button class="secondary outline py-1 px-3 text-xs" @click="selectedFile = null">Resetta Focus</button>
+                                    </div>
+
+                                    <!-- Flusso Architetturale Visivo -->
+                                    <div class="space-y-6">
+                                        <!-- 1. Entità a Monte (Chi lo usa / Chi lo chiama) -->
+                                        <div>
+                                            <h5 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Entità a Monte (Dipende da questi file)</h5>
+                                            <div class="flex flex-wrap gap-2">
+                                                <template x-for="link in getConnectedEntities().filter(l => l.target === selectedFile)">
+                                                    <div class="p-2 bg-[#111827] border border-gray-800 rounded text-xs flex items-center gap-2 cursor-pointer"
+                                                         @click="selectedFile = link.source">
+                                                        <i data-lucide="corner-right-down" class="w-3.5 h-3.5 text-blue-400"></i>
+                                                        <span class="text-gray-300 font-mono" x-text="link.source"></span>
+                                                        <span class="px-1.5 py-0.2 bg-blue-500/10 text-[10px] text-blue-400 rounded" x-text="link.type"></span>
+                                                    </div>
+                                                </template>
+                                                <template x-if="getConnectedEntities().filter(l => l.target === selectedFile).length === 0">
+                                                    <span class="text-xs text-gray-500 italic">Nessun dipendente diretto a monte.</span>
+                                                </template>
+                                            </div>
+                                        </div>
+
+                                        <!-- Nodo Centrale con info layer e hotspot -->
+                                        <div class="py-4 flex justify-center">
+                                            <div class="p-4 rounded-xl border-2 text-center w-full max-w-sm"
+                                                 :class="getFileByPath(selectedFile).is_dead ? 'border-red-500 bg-red-500/5' : 'border-emerald-500 bg-emerald-500/5'">
+                                                <div class="flex items-center justify-center gap-2 mb-1">
+                                                    <p class="text-base font-bold text-white m-0" x-text="getFileByPath(selectedFile).name"></p>
+                                                    <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase border"
+                                                          :style="{'color': {'router':'#3b82f6','core':'#10b981','internal':'#8b5cf6','config':'#f59e0b','utils':'#9ca3af','frontend':'#a78bfa','model':'#06b6d4','test':'#475569','module':'#4b5563'}[getFileByPath(selectedFile).layer] || '#4b5563', 'borderColor': 'currentColor'}"
+                                                          x-text="getFileByPath(selectedFile).layer"></span>
+                                                    <template x-if="getFileByPath(selectedFile).incoming_count >= 3">
+                                                        <span class="text-[9px] px-1.5 py-0.5 rounded font-bold bg-amber-900/40 text-amber-400 border border-amber-700/50">HUB ⬡</span>
+                                                    </template>
+                                                </div>
+                                                <div class="mt-2 text-[11px] text-gray-400 flex justify-center gap-4">
+                                                    <span><strong class="text-gray-200" x-text="getFileByPath(selectedFile).size_kb"></strong> KB</span>
+                                                    <span><strong class="text-gray-200" x-text="getFileByPath(selectedFile).skeleton.length"></strong> funzioni</span>
+                                                    <span><strong class="text-amber-400" x-text="getFileByPath(selectedFile).incoming_count"></strong> entranti</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- 2. Entità a Valle (Cosa importa / Chi contatta) -->
+                                        <div>
+                                            <h5 class="text-xs font-bold uppercase tracking-wider text-gray-400 mb-2">Entità a Valle (Moduli o Endpoint contattati)</h5>
+                                            <div class="flex flex-wrap gap-2">
+                                                <template x-for="link in getConnectedEntities().filter(l => l.source === selectedFile)">
+                                                    <div class="p-2 bg-[#111827] border border-gray-800 rounded text-xs flex items-center gap-2 cursor-pointer"
+                                                         @click="selectedFile = link.target">
+                                                        <i data-lucide="link" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                                        <span class="text-gray-300 font-mono" x-text="link.target"></span>
+                                                        <span class="px-1.5 py-0.2 bg-emerald-500/10 text-[10px] text-emerald-400 rounded" x-text="link.details"></span>
+                                                    </div>
+                                                </template>
+                                                <template x-if="getConnectedEntities().filter(l => l.source === selectedFile).length === 0">
+                                                    <span class="text-xs text-gray-500 italic">Questo file non ha relazioni o import verso l'esterno.</span>
+                                                </template>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Pannello Dettaglio Ispezione -->
+                        <template x-if="selectedFile">
+                            <div class="bg-[#1f2937] p-5 rounded-xl border border-gray-800">
+                                <h3 class="text-md font-bold text-white mb-4">Code Inspection & Exports</h3>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <!-- Skeleton funzioni con firme complete -->
+                                    <div class="p-3 bg-[#111827] rounded-lg border border-gray-800">
+                                        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Skeleton Funzioni</h4>
+                                        <ul class="text-xs space-y-1.5 max-h-48 overflow-y-auto pr-2">
+                                            <template x-for="fn in getFileByPath(selectedFile).skeleton">
+                                                <li class="font-mono leading-snug">
+                                                    <span class="text-[10px] text-purple-400" x-show="fn.is_async">async </span>
+                                                    <span class="text-emerald-400" x-text="fn.signature.replace(/^async def |^def /, '')"></span>
+                                                </li>
+                                            </template>
+                                            <template x-if="getFileByPath(selectedFile).skeleton.length === 0">
+                                                <li class="text-gray-500 italic">Nessuna funzione trovata.</li>
+                                            </template>
+                                        </ul>
+                                    </div>
+
+                                    <!-- Rotte API Esposte -->
+                                    <div class="p-3 bg-[#111827] rounded-lg border border-gray-800">
+                                        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Endpoint API Esportati</h4>
+                                        <ul class="text-xs space-y-2 max-h-48 overflow-y-auto pr-2">
+                                            <template x-for="api in getFileByPath(selectedFile).exports_api">
+                                                <li class="flex items-center gap-2">
+                                                    <span class="px-1.5 py-0.5 rounded text-[9px] font-bold text-white flex-shrink-0"
+                                                          :class="{'GET':'bg-green-700','POST':'bg-blue-700','PUT':'bg-yellow-700','DELETE':'bg-red-700','PATCH':'bg-orange-700'}[api.method] || 'bg-gray-700'"
+                                                          x-text="api.method"></span>
+                                                    <span class="font-mono text-purple-400 truncate" x-text="api.path"></span>
+                                                </li>
+                                            </template>
+                                            <template x-if="getFileByPath(selectedFile).exports_api.length === 0">
+                                                <li class="text-gray-500 italic">Nessuna rotta API esposta.</li>
+                                            </template>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <!-- Preview sorgente -->
+                                <div class="mt-4">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <h4 class="text-xs font-bold text-gray-400 uppercase tracking-wider m-0">Anteprima Sorgente</h4>
+                                        <template x-if="previewData">
+                                            <span class="text-[10px] text-gray-500" x-text="previewData?.truncated ? 'prime 60 righe di ' + previewData.total_lines : previewData?.total_lines + ' righe totali'"></span>
+                                        </template>
+                                    </div>
+                                    <template x-if="previewLoading">
+                                        <div class="p-3 bg-[#111827] rounded-lg border border-gray-800 text-xs text-gray-500 italic">Caricamento...</div>
+                                    </template>
+                                    <template x-if="previewData && !previewLoading">
+                                        <pre class="p-3 bg-[#0d1117] rounded-lg border border-gray-800 text-[11px] font-mono text-gray-300 overflow-x-auto max-h-64 overflow-y-auto leading-relaxed m-0" x-text="previewData?.lines?.join('\n')"></pre>
+                                    </template>
+                                    <template x-if="!previewData && !previewLoading">
+                                        <div class="p-3 bg-[#111827] rounded-lg border border-gray-800 text-xs text-gray-500 italic">Preview non disponibile per questo tipo di file.</div>
+                                    </template>
+                                </div>
+                            </div>
+                        </template>
+
+                </div>
+            </div>
+        </template>
+    </main>
+</body>
+</html>

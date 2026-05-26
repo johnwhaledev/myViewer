@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="it" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manuale Utente — myViewer</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2310b981' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='16' y='16' width='6' height='6' rx='1'/%3E%3Crect x='2' y='16' width='6' height='6' rx='1'/%3E%3Crect x='9' y='2' width='6' height='6' rx='1'/%3E%3Cpath d='M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3'/%3E%3Cpath d='M12 12V8'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="/vendor/pico.css">
+    <style>
+        :root {
+            --bg-base:    #111827;
+            --bg-card:    #1f2937;
+            --bg-darker:  #0d1117;
+            --border:     #374151;
+            --accent:     #10b981;
+            --accent-dim: rgba(16, 185, 129, 0.15);
+            --text-muted: #9ca3af;
+            --text-dim:   #6b7280;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--bg-base);
+            color: #e5e7eb;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.7;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* ── TOPBAR NAVIGAZIONE ── */
+        .topbar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+            padding: 0.75rem 2rem;
+        }
+        .topbar a.back {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.875rem;
+            font-weight: 600;
+            padding: 0.4rem 0.9rem;
+            border: 1px solid var(--accent);
+            border-radius: 6px;
+            transition: background 0.15s;
+            white-space: nowrap;
+        }
+        .topbar a.back:hover { background: var(--accent-dim); }
+        .topbar .title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fff;
+            margin: 0;
+        }
+        .topbar .subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin: 0;
+        }
+
+        /* ── LAYOUT PRINCIPALE ── */
+        .wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2.5rem 2rem 5rem;
+        }
+
+        /* ── INDICE ── */
+        .toc {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.5rem 2rem;
+            margin-bottom: 3rem;
+        }
+        .toc h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-muted); margin-bottom: 0.75rem; }
+        .toc ol { margin: 0; padding-left: 1.5rem; }
+        .toc li { margin-bottom: 0.3rem; font-size: 0.9rem; }
+        .toc a { color: var(--accent); text-decoration: none; }
+        .toc a:hover { text-decoration: underline; }
+
+        /* ── SEZIONI ── */
+        section {
+            margin-bottom: 3.5rem;
+            scroll-margin-top: 5rem;
+        }
+        section h2 {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #fff;
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 0.5rem;
+            margin-bottom: 1.25rem;
+        }
+        section h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #d1d5db;
+            margin-top: 2rem;
+            margin-bottom: 0.75rem;
+        }
+        section p { color: #d1d5db; margin-bottom: 1rem; }
+        section ul, section ol {
+            color: #d1d5db;
+            padding-left: 1.5rem;
+        }
+        section li { margin-bottom: 0.4rem; }
+
+        /* ── CARD INFO ── */
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+        .card-accent { border-left: 4px solid var(--accent); }
+        .card-warn   { border-left: 4px solid #f59e0b; }
+        .card-danger { border-left: 4px solid #ef4444; }
+        .card-info   { border-left: 4px solid #3b82f6; }
+
+        /* ── TABELLE ── */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 1.5rem;
+            font-size: 0.875rem;
+        }
+        th {
+            background: #0d1117;
+            color: var(--accent);
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 0.08em;
+            padding: 0.6rem 1rem;
+            border: 1px solid var(--border);
+            text-align: left;
+        }
+        td {
+            padding: 0.6rem 1rem;
+            border: 1px solid var(--border);
+            color: #d1d5db;
+            vertical-align: top;
+        }
+        tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+
+        /* ── BLOCCHI CODICE ── */
+        pre {
+            background: var(--bg-darker);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1.25rem;
+            overflow-x: auto;
+            margin: 1rem 0 1.5rem;
+            font-size: 0.82rem;
+            line-height: 1.6;
+        }
+        code {
+            font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", "Consolas", monospace;
+            color: #a5f3c0;
+        }
+        pre code { color: #d1d5db; }
+        .kw  { color: #93c5fd; }   /* keyword */
+        .str { color: #fca5a5; }   /* string  */
+        .num { color: #fde68a; }   /* number  */
+        .cmt { color: #6b7280; font-style: italic; } /* comment */
+        .fn  { color: #a5f3c0; }   /* function */
+        .key { color: #c4b5fd; }   /* JSON key */
+
+        /* ── BADGE HTTP ── */
+        .badge {
+            display: inline-block;
+            padding: 0.2em 0.6em;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            font-family: monospace;
+            letter-spacing: 0.05em;
+            color: #fff;
+        }
+        .badge-get    { background: #15803d; }
+        .badge-post   { background: #1d4ed8; }
+        .badge-put    { background: #b45309; }
+        .badge-patch  { background: #c2410c; }
+        .badge-delete { background: #b91c1c; }
+
+        /* ── BADGE LAYER ── */
+        .layer-badge {
+            display: inline-block;
+            padding: 0.15em 0.55em;
+            border-radius: 4px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            font-family: monospace;
+            border: 1px solid currentColor;
+        }
+        .layer-router   { color: #3b82f6; background: #0d1f3c; }
+        .layer-core     { color: #10b981; background: #0a1a10; }
+        .layer-internal { color: #8b5cf6; background: #1a0f2e; }
+        .layer-utils    { color: #9ca3af; background: #1a1a1a; }
+        .layer-frontend { color: #a78bfa; background: #160f2d; }
+        .layer-config   { color: #f59e0b; background: #1f1500; }
+        .layer-model    { color: #06b6d4; background: #001520; }
+        .layer-test     { color: #475569; background: #111827; }
+        .layer-module   { color: #6b7280; background: #111827; }
+
+        /* ── CALLOUT ── */
+        .callout {
+            display: flex;
+            gap: 0.75rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            margin: 1rem 0;
+            font-size: 0.9rem;
+        }
+        .callout-icon { font-size: 1.2rem; flex-shrink: 0; margin-top: 0.1rem; }
+        .callout.tip    { border-left: 3px solid var(--accent); }
+        .callout.warn   { border-left: 3px solid #f59e0b; }
+        .callout.danger { border-left: 3px solid #ef4444; }
+
+        /* ── STEP LIST ── */
+        .steps { list-style: none; padding: 0; counter-reset: step-counter; }
+        .steps li {
+            counter-increment: step-counter;
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+            align-items: flex-start;
+        }
+        .steps li::before {
+            content: counter(step-counter);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 2rem;
+            height: 2rem;
+            background: var(--accent-dim);
+            border: 1px solid var(--accent);
+            border-radius: 50%;
+            color: var(--accent);
+            font-weight: 800;
+            font-size: 0.8rem;
+            flex-shrink: 0;
+            margin-top: 0.1rem;
+        }
+        .steps li .step-body { color: #d1d5db; }
+        .steps li .step-body strong { color: #fff; }
+
+        /* ── GLOSSARIO ── */
+        .glossary-term {
+            font-weight: 700;
+            color: var(--accent);
+            font-size: 0.95rem;
+        }
+        .glossary-def {
+            color: #d1d5db;
+            font-size: 0.875rem;
+            margin-bottom: 1rem;
+            padding-left: 1rem;
+            border-left: 2px solid var(--border);
+        }
+
+        /* ── GRAFO LEGGENDA INLINE ── */
+        .swatch {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            vertical-align: middle;
+            margin-right: 4px;
+            border: 1.5px solid currentColor;
+        }
+
+        /* ── SEPARATORE SEZIONE ── */
+        hr.section-sep {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 3rem 0;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- TOPBAR -->
+    <nav class="topbar">
+        <a href="/" class="back">&#8592; Torna all'app</a>
+        <div>
+            <p class="title">Manuale Utente — myViewer</p>
+            <p class="subtitle">Codebase Architecture Mapper · Guida completa</p>
+        </div>
+    </nav>
+
+    <div class="wrapper">
+
+        <!-- INDICE -->
+        <div class="toc">
+            <h2>Indice</h2>
+            <ol>
+                <li><a href="#cos-e">Cos'è myViewer</a></li>
+                <li><a href="#avvio">Come avviare</a></li>
+                <li><a href="#dashboard">La Dashboard</a></li>
+                <li><a href="#grafo">Il Grafo Architetturale</a></li>
+                <li><a href="#layer">I Layer Architetturali</a></li>
+                <li><a href="#endpoint">Gli Endpoint HTTP</a></li>
+                <li><a href="#connessioni">Connessioni: IMPORT vs HTTP_CALL</a></li>
+                <li><a href="#morti">File Morti / Orfani</a></li>
+                <li><a href="#skeleton">Skeleton delle Funzioni</a></li>
+                <li><a href="#export">Export architecture.json</a></li>
+                <li><a href="#glossario">Glossario</a></li>
+            </ol>
+        </div>
+
+        <!-- 1. COS'È MYVIEWER -->
+        <section id="cos-e">
+            <h2>1. Cos'è myViewer</h2>
+            <p>
+                <strong>myViewer</strong> è un tool di visual management per codebase. Scansiona una cartella di progetto
+                in locale, analizza staticamente ogni file sorgente e produce una mappa interattiva delle dipendenze,
+                delle relazioni frontend-backend e dei file inutilizzati.
+            </p>
+            <p>
+                Non richiede configurazione, non richiede accesso a Internet, non modifica mai i file del progetto.
+                Lavora in sola lettura.
+            </p>
+
+            <h3>A chi serve</h3>
+            <div class="card card-accent">
+                <strong>Sviluppatore che entra su un progetto nuovo</strong><br>
+                Quando erediti una codebase mai vista, capire dove sta la logica, chi chiama chi,
+                e quali file sono stati dimenticati richiede ore di lettura manuale.
+                myViewer lo fa in pochi secondi e te lo mostra visivamente.
+            </div>
+
+            <ul>
+                <li>Sviluppatori full-stack che analizzano un progetto FastAPI + frontend JS</li>
+                <li>Tech lead che vogliono una mappa dell'architettura attuale prima di un refactoring</li>
+                <li>Data scientist che gestiscono script Python interconnessi e vogliono capire le dipendenze</li>
+                <li>Agenti AI (Claude, Copilot) che ricevono l'<code>architecture.json</code> come contesto per onboarding istantaneo</li>
+            </ul>
+
+            <h3>Cosa analizza</h3>
+            <ul>
+                <li>File <code>.py</code> — tramite AST nativo Python: import, funzioni, decoratori di rotte FastAPI</li>
+                <li>File <code>.js</code>, <code>.ts</code>, <code>.html</code> — tramite regex: chiamate <code>fetch()</code>, <code>axios</code>, import di script</li>
+                <li>Qualsiasi cartella di progetto locale (path assoluto)</li>
+            </ul>
+
+            <div class="callout warn">
+                <span class="callout-icon">&#9888;</span>
+                <span>myViewer esclude automaticamente le cartelle di sistema: <code>.git</code>, <code>node_modules</code>,
+                <code>.venv</code>, <code>__pycache__</code>, <code>vendor</code>, <code>dist</code>, ecc.
+                Vengono ignorati anche i file binari (immagini, font, file compilati).</span>
+            </div>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 2. COME AVVIARE -->
+        <section id="avvio">
+            <h2>2. Come avviare</h2>
+            <p>myViewer è un'applicazione FastAPI che si avvia da riga di comando. Non richiede installazione separata
+            oltre alle dipendenze Python.</p>
+
+            <ol class="steps">
+                <li>
+                    <div class="step-body">
+                        <strong>Posizionarsi nella cartella di myViewer</strong><br>
+                        <code>cd c:\app\myViewer</code>
+                    </div>
+                </li>
+                <li>
+                    <div class="step-body">
+                        <strong>Attivare il virtual environment</strong><br>
+                        Windows: <code>.venv\Scripts\activate</code><br>
+                        Mac/Linux: <code>source .venv/bin/activate</code>
+                    </div>
+                </li>
+                <li>
+                    <div class="step-body">
+                        <strong>Avviare il server</strong><br>
+                        <code>python main.py</code><br>
+                        Il browser si apre automaticamente su <code>http://127.0.0.1:8000</code>
+                    </div>
+                </li>
+            </ol>
+
+            <div class="callout tip">
+                <span class="callout-icon">&#128161;</span>
+                <span>Se il browser non si apre automaticamente, aprire manualmente <strong>http://localhost:8000</strong>.
+                Il server rimane attivo fino a quando non si preme <code>Ctrl+C</code> nel terminale.</span>
+            </div>
+
+            <h3>Dipendenze richieste</h3>
+            <pre><code>fastapi
+uvicorn</code></pre>
+            <p>Installazione: <code>pip install -r requirements.txt</code></p>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 3. LA DASHBOARD -->
+        <section id="dashboard">
+            <h2>3. La Dashboard</h2>
+
+            <h3>Le 4 statistiche in evidenza</h3>
+            <p>Dopo ogni scansione, la riga superiore mostra quattro schede di riepilogo:</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Statistica</th>
+                        <th>Colore</th>
+                        <th>Significato</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>File Totali</strong></td>
+                        <td>Blu</td>
+                        <td>Tutti i file sorgente trovati nel progetto, escluse le cartelle di sistema</td>
+                    </tr>
+                    <tr>
+                        <td><strong>File Morti / Orfani</strong></td>
+                        <td>Rosso</td>
+                        <td>File non importati da nessuno, senza rotte API attive — probabilmente rimasti orfani</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Connessioni Rilevate</strong></td>
+                        <td>Smeraldo</td>
+                        <td>Archi totali nel grafo: import tra file Python + chiamate HTTP dal frontend al backend</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Rotte API Esposte</strong></td>
+                        <td>Viola</td>
+                        <td>Endpoint HTTP dichiarati con decoratori FastAPI (<code>@app.get</code>, <code>@router.post</code>, ecc.)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Come inserire il path</h3>
+            <p>
+                Nel campo di testo in cima alla pagina, inserire il percorso <strong>assoluto</strong> della cartella
+                del progetto da analizzare. Esempi:
+            </p>
+            <pre><code>Windows:  C:\app\mio-progetto
+Mac/Linux: /home/utente/progetti/fastapi-app</code></pre>
+
+            <div class="callout warn">
+                <span class="callout-icon">&#9888;</span>
+                <span>Il path deve essere una <strong>cartella</strong>, non un singolo file.
+                Se il percorso non esiste o non è accessibile, l'app mostra un messaggio di errore rosso.</span>
+            </div>
+
+            <h3>Il pulsante Demo</h3>
+            <p>
+                Il pulsante <strong>"Carica Progetto Demo"</strong> carica un progetto fittizio precompilato
+                (un generatore MIDI in FastAPI) senza bisogno di inserire un path reale. Utile per:
+            </p>
+            <ul>
+                <li>Esplorare l'interfaccia la prima volta</li>
+                <li>Capire cosa significano i file morti e gli hotspot su un esempio concreto</li>
+                <li>Testare l'export <code>architecture.json</code></li>
+            </ul>
+            <p>Il progetto demo include: <code>main.py</code> (hub centrale), <code>midi_generator.py</code>,
+            <code>auth.py</code>, <code>database.py</code>, due file morti (<code>utils_unused.py</code>
+            e <code>legacy_ui_backup.js</code>), e il frontend Alpine.js.</p>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 4. IL GRAFO ARCHITETTURALE -->
+        <section id="grafo">
+            <h2>4. Il Grafo Architetturale</h2>
+            <p>
+                Il grafo è il cuore visivo di myViewer. Ogni nodo è un file, ogni arco è una relazione
+                (import o chiamata HTTP). Il motore di layout posiziona automaticamente i nodi cercando
+                di minimizzare gli incroci.
+            </p>
+
+            <h3>Nodi (file)</h3>
+            <p>Ogni rettangolo nel grafo rappresenta un file del progetto. Il colore del bordo indica il layer
+            architetturale (vedi sezione 5). La dimensione del font aumenta leggermente per i nodi HUB.</p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Aspetto nodo</th>
+                        <th>Significato</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Bordo colorato (smeraldo, blu, viola…)</td>
+                        <td>File attivo nel layer corrispondente</td>
+                    </tr>
+                    <tr>
+                        <td>Bordo rosso, sfondo scuro rosso</td>
+                        <td>File morto / orfano — non referenziato da nessuno</td>
+                    </tr>
+                    <tr>
+                        <td>Alone luminoso attorno al bordo</td>
+                        <td>File HUB: riceve 3 o più connessioni entranti</td>
+                    </tr>
+                    <tr>
+                        <td>Font monospace giallo evidenziato</td>
+                        <td>Nodo selezionato (click)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Archi (connessioni)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Stile arco</th>
+                        <th>Tipo</th>
+                        <th>Significato</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Linea tratteggiata grigia</td>
+                        <td>IMPORT</td>
+                        <td>File A importa file B (<code>from B import ...</code>)</td>
+                    </tr>
+                    <tr>
+                        <td>Linea continua verde smeraldo</td>
+                        <td>HTTP_CALL</td>
+                        <td>File frontend chiama un endpoint del backend via <code>fetch()</code> o <code>axios</code></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Click per selezionare</h3>
+            <p>
+                Cliccando su un nodo nel grafo, il file corrispondente viene selezionato anche nel pannello
+                "Codebase File Explorer" sulla sinistra. Tutti i file senza relazione diretta con il nodo
+                selezionato vengono attenuati all'<strong>opacità 20%</strong> (focus mode): rimangono visibili
+                solo il file selezionato e i suoi vicini diretti (un hop).
+            </p>
+
+            <div class="callout tip">
+                <span class="callout-icon">&#128161;</span>
+                <span>Cliccando nuovamente sullo stesso nodo, oppure usando il pulsante
+                <strong>"Resetta Focus"</strong> nel pannello di destra, si torna alla vista completa.</span>
+            </div>
+
+            <h3>Hotspot / HUB</h3>
+            <p>
+                Un file viene marcato come <strong>HUB</strong> quando riceve <strong>3 o più connessioni entranti</strong>
+                (cioè almeno 3 altri file lo importano o lo chiamano direttamente).
+                I file HUB sono nodi critici dell'architettura: modificarli può avere impatto diffuso.
+                Nel grafo appaiono con un alone luminoso e font più grande.
+                Nel pannello lista sono identificati dal badge <strong>HUB ⬡</strong> ambra.
+            </p>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 5. I LAYER ARCHITETTURALI -->
+        <section id="layer">
+            <h2>5. I Layer Architetturali</h2>
+            <p>
+                myViewer classifica automaticamente ogni file in un layer architetturale, basandosi
+                sul percorso del file e sul nome. Questa classificazione non è configurabile: è deterministica
+                e basata su convenzioni standard FastAPI / fullstack.
+            </p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Layer</th>
+                        <th>Colore bordo</th>
+                        <th>Regola di rilevamento</th>
+                        <th>Scopo</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><span class="layer-badge layer-router">router</span></td>
+                        <td>Blu #3b82f6</td>
+                        <td>Nome contiene <code>router</code>, oppure cartella <code>/routers/</code> o <code>/routes/</code></td>
+                        <td>Routing HTTP — solo dichiarazione endpoint, nessuna logica di business</td>
+                    </tr>
+                    <tr>
+                        <td><span class="layer-badge layer-core">core</span></td>
+                        <td>Smeraldo #10b981</td>
+                        <td>Cartella <code>/core/</code> oppure nomi: <code>database</code>, <code>db</code>, <code>security</code>, <code>auth_db</code>, <code>middleware</code>, <code>auth</code></td>
+                        <td>Infrastruttura fondamentale: database, sicurezza, autenticazione</td>
+                    </tr>
+                    <tr>
+                        <td><span class="layer-badge layer-internal">internal</span></td>
+                        <td>Viola #8b5cf6</td>
+                        <td>Cartella <code>/internal/</code></td>
+                        <td>Business logic pesante, ETL, algoritmi — non esposti direttamente via HTTP</td>
+                    </tr>
+                    <tr>
+                        <td><span class="layer-badge layer-utils">utils</span></td>
+                        <td>Grigio #9ca3af</td>
+                        <td>Cartella <code>/utils/</code>, nome termina con <code>_utils</code> o <code>_helpers</code>, o nome esatto <code>utils</code></td>
+                        <td>Funzioni di supporto generiche e riutilizzabili</td>
+                    </tr>
+                    <tr>
+                        <td><span class="layer-badge layer-frontend">frontend</span></td>
+                        <td>Lavanda #a78bfa</td>
+                        <td>Estensione <code>.html</code>, <code>.css</code>, <code>.js</code>, <code>.ts</code></td>
+                        <td>Interfaccia utente — HTML, CSS, JavaScript del browser</td>
+                    </tr>
+                    <tr>
+                        <td><span class="layer-badge layer-config">config</span></td>
+                        <td>Ambra #f59e0b</td>
+                        <td>Nome: <code>config</code>, <code>settings</code>, <code>constants</code>, <code>env</code>, <code>logger</code></td>
+                        <td>Configurazione applicazione, variabili d'ambiente, costanti</td>
+                    </tr>
+                    <tr>
+                        <td><span class="layer-badge layer-model">model</span></td>
+                        <td>Ciano #06b6d4</td>
+                        <td>Cartella <code>/models/</code>, nome inizia con <code>model</code> o termina con <code>_model</code></td>
+                        <td>Modelli Pydantic, schemi dati, DTO</td>
+                    </tr>
+                    <tr>
+                        <td><span class="layer-badge layer-test">test</span></td>
+                        <td>Grigio scuro #475569</td>
+                        <td>Nome inizia con <code>test_</code>, cartella <code>/tests/</code> o <code>/_tests/</code></td>
+                        <td>Test unitari e di integrazione</td>
+                    </tr>
+                    <tr>
+                        <td><span class="layer-badge layer-module">module</span></td>
+                        <td>Grigio #6b7280</td>
+                        <td>Nessuna delle regole precedenti corrisponde</td>
+                        <td>Modulo generico non classificato — tipico di script standalone o file di supporto</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="callout tip">
+                <span class="callout-icon">&#128161;</span>
+                <span>La classificazione è un'euristica, non una verità assoluta. Un file nel layer
+                <strong>module</strong> non è necessariamente sbagliato: potrebbe essere un entry point,
+                uno script di utilità o un file che non segue le convenzioni del progetto.</span>
+            </div>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 6. GLI ENDPOINT HTTP -->
+        <section id="endpoint">
+            <h2>6. Gli Endpoint HTTP</h2>
+            <p>
+                myViewer rileva automaticamente gli endpoint FastAPI analizzando i decoratori nei file Python.
+                Ogni endpoint trovato appare nel pannello "Endpoint API Esportati" quando si seleziona un file.
+            </p>
+
+            <h3>I metodi HTTP</h3>
+
+            <div class="card">
+                <p>
+                    <span class="badge badge-get">GET</span>
+                    <strong style="margin-left:0.5rem;">Legge dati — idempotente</strong>
+                </p>
+                <p>
+                    Una richiesta GET recupera risorse <strong>senza modificare nulla</strong> sul server.
+                    Può essere ripetuta infinite volte con lo stesso risultato.
+                    Il payload è nei parametri URL o query string, mai nel body.
+                </p>
+                <pre><code><span class="cmt"># Backend FastAPI</span>
+<span class="kw">@router</span>.get(<span class="str">"/api/users"</span>)
+<span class="kw">async def</span> <span class="fn">get_users</span>():
+    <span class="kw">return</span> [<span class="str">"alice"</span>, <span class="str">"bob"</span>]
+
+<span class="cmt">// Frontend JS</span>
+<span class="kw">const</span> res = <span class="kw">await</span> fetch(<span class="str">'/api/users'</span>)
+<span class="kw">const</span> users = <span class="kw">await</span> res.json()</code></pre>
+            </div>
+
+            <div class="card">
+                <p>
+                    <span class="badge badge-post">POST</span>
+                    <strong style="margin-left:0.5rem;">Crea una risorsa</strong>
+                </p>
+                <p>
+                    Una richiesta POST invia dati nel body per <strong>creare una nuova risorsa</strong>.
+                    Non è idempotente: chiamarla due volte crea due risorse distinte.
+                </p>
+                <pre><code><span class="cmt"># Backend FastAPI — riceve un body JSON</span>
+<span class="kw">@router</span>.post(<span class="str">"/api/users"</span>)
+<span class="kw">async def</span> <span class="fn">create_user</span>(user: UserCreate):
+    <span class="kw">return</span> {<span class="str">"id"</span>: <span class="num">1</span>, <span class="str">"username"</span>: user.username}
+
+<span class="cmt">// Frontend JS</span>
+<span class="kw">const</span> res = <span class="kw">await</span> fetch(<span class="str">'/api/users'</span>, {
+    method: <span class="str">'POST'</span>,
+    headers: {<span class="str">'Content-Type'</span>: <span class="str">'application/json'</span>},
+    body: JSON.stringify({username: <span class="str">'alice'</span>})
+})</code></pre>
+            </div>
+
+            <div class="card">
+                <p>
+                    <span class="badge badge-put">PUT</span>
+                    <strong style="margin-left:0.5rem;">Sostituisce completamente una risorsa</strong>
+                </p>
+                <p>
+                    Una richiesta PUT invia una rappresentazione <strong>completa</strong> della risorsa,
+                    sovrascrivendola interamente. Tutti i campi devono essere presenti nel body.
+                    È idempotente: ripeterla produce sempre lo stesso risultato.
+                </p>
+                <pre><code><span class="cmt"># Sostituisce completamente l'utente con id=1</span>
+<span class="kw">@router</span>.put(<span class="str">"/api/users/{user_id}"</span>)
+<span class="kw">async def</span> <span class="fn">replace_user</span>(user_id: <span class="kw">int</span>, user: UserFull):
+    <span class="kw">return</span> user</code></pre>
+            </div>
+
+            <div class="card">
+                <p>
+                    <span class="badge badge-patch">PATCH</span>
+                    <strong style="margin-left:0.5rem;">Modifica parziale di una risorsa</strong>
+                </p>
+                <p>
+                    A differenza di PUT, PATCH invia <strong>solo i campi da modificare</strong>.
+                    Utile per aggiornare un singolo attributo senza dover riscrivere l'intera risorsa.
+                </p>
+                <pre><code><span class="cmt"># Aggiorna solo l'email dell'utente</span>
+<span class="kw">@router</span>.patch(<span class="str">"/api/users/{user_id}"</span>)
+<span class="kw">async def</span> <span class="fn">update_user_email</span>(user_id: <span class="kw">int</span>, data: UserPatch):
+    <span class="kw">return</span> {<span class="str">"updated"</span>: <span class="kw">True</span>}</code></pre>
+            </div>
+
+            <div class="card">
+                <p>
+                    <span class="badge badge-delete">DELETE</span>
+                    <strong style="margin-left:0.5rem;">Elimina una risorsa</strong>
+                </p>
+                <p>
+                    Rimuove permanentemente la risorsa identificata dall'URL.
+                    È idempotente: eliminare due volte la stessa risorsa produce lo stesso stato finale (risorsa assente).
+                </p>
+                <pre><code><span class="cmt"># Elimina l'utente con id=1</span>
+<span class="kw">@router</span>.delete(<span class="str">"/api/users/{user_id}"</span>)
+<span class="kw">async def</span> <span class="fn">delete_user</span>(user_id: <span class="kw">int</span>):
+    <span class="kw">return</span> {<span class="str">"deleted"</span>: <span class="kw">True</span>}</code></pre>
+            </div>
+
+            <h3>Come vengono rilevati</h3>
+            <p>
+                myViewer analizza i decoratori Python via AST. Vengono riconosciuti:
+                <code>@app.get</code>, <code>@app.post</code>, <code>@app.put</code>, <code>@app.delete</code>,
+                <code>@app.patch</code>, <code>@router.get</code>, <code>@router.post</code>, ecc.
+                Viene estratto il metodo HTTP, il path della rotta e il nome della funzione handler.
+            </p>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 7. CONNESSIONI IMPORT VS HTTP_CALL -->
+        <section id="connessioni">
+            <h2>7. Connessioni: IMPORT vs HTTP_CALL</h2>
+            <p>
+                myViewer distingue due tipi fondamentali di relazione tra file. Questa distinzione è cruciale
+                per capire il flusso reale dell'applicazione.
+            </p>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Tipo</th>
+                        <th>Stile nel grafo</th>
+                        <th>Come viene rilevato</th>
+                        <th>Significato</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>IMPORT</strong></td>
+                        <td>Linea tratteggiata grigia</td>
+                        <td>AST: istruzione <code>import</code> o <code>from ... import</code> in file Python;<br>
+                            Regex: <code>import ... from ...</code> in JS/TS</td>
+                        <td>File A include staticamente il codice di file B a tempo di avvio.
+                            Relazione build-time: se B non esiste, A non parte.</td>
+                    </tr>
+                    <tr>
+                        <td><strong>HTTP_CALL</strong></td>
+                        <td>Linea continua verde smeraldo</td>
+                        <td>Regex: <code>fetch('/percorso')</code> o <code>axios.get('/percorso')</code>
+                            nel file JS/TS/HTML</td>
+                        <td>File frontend chiama un endpoint del backend a runtime.
+                            Relazione network: il collegamento avviene durante l'esecuzione nel browser.</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>Esempio pratico</h3>
+            <p>Nel progetto demo:</p>
+            <ul>
+                <li><code>main.py</code> → <code>database.py</code>: linea tratteggiata (IMPORT) — il backend carica il modulo database all'avvio</li>
+                <li><code>frontend/app.js</code> → <code>main.py</code>: linea continua (HTTP_CALL) — il frontend chiama <code>POST /api/midi/generate</code> a runtime</li>
+            </ul>
+
+            <div class="callout tip">
+                <span class="callout-icon">&#128161;</span>
+                <span>
+                    Le connessioni HTTP_CALL sono euristiche: myViewer tenta di abbinare il path chiamato dal frontend
+                    con un endpoint dichiarato nel backend. I path con parametri dinamici (es. <code>/api/users/{id}</code>)
+                    vengono normalizzati tramite regex prima del confronto.
+                </span>
+            </div>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 8. FILE MORTI / ORFANI -->
+        <section id="morti">
+            <h2>8. File Morti / Orfani</h2>
+
+            <h3>Definizione</h3>
+            <p>
+                Un file viene marcato come <strong>morto (orfano)</strong> quando soddisfa
+                <em>contemporaneamente</em> tutte le seguenti condizioni:
+            </p>
+            <ul>
+                <li>Non appare come sorgente o destinazione di nessun link nel grafo</li>
+                <li>Non espone rotte API riconosciute da FastAPI</li>
+                <li>Non è un entry point standard (<code>main.py</code>, <code>app.py</code>, <code>index.html</code>, <code>wsgi.py</code>, ecc.)</li>
+                <li>Non è un file HTML</li>
+                <li>Non è un file non-codice (<code>.txt</code>, <code>.json</code>, <code>.md</code>, ecc.)</li>
+                <li>Non è un package marker (<code>__init__.py</code>)</li>
+            </ul>
+
+            <h3>Aspetto visivo</h3>
+            <p>
+                Nel grafo: nodo con bordo rosso, sfondo scuro rosso, font in tono rosato.
+                Nel pannello lista: bordo sinistro rosso, badge <strong>&#9888;</strong>, etichetta "Inutilizzato / Orfano".
+            </p>
+
+            <h3>Perché compaiono</h3>
+            <div class="card card-warn">
+                <strong>Cause più comuni di file orfani in un progetto reale:</strong>
+                <ul style="margin:0.75rem 0 0; padding-left:1.25rem;">
+                    <li>File di utilità scritti e poi dimenticati durante un refactoring</li>
+                    <li>Moduli sostituiti da alternative senza essere eliminati</li>
+                    <li>Backup e versioni precedenti di file che non sono stati archiviati</li>
+                    <li>Script di test o debug lasciati nella cartella principale</li>
+                    <li>Moduli importati solo tramite <code>importlib</code> dinamico (non rilevabile staticamente)</li>
+                    <li>File usati solo da processi esterni al progetto (es. task cron, script CI)</li>
+                </ul>
+            </div>
+
+            <h3>Come interpretarli — non sempre da eliminare</h3>
+            <div class="callout danger">
+                <span class="callout-icon">&#128683;</span>
+                <span>
+                    <strong>Attenzione:</strong> un file marcato come morto non va eliminato automaticamente.
+                    myViewer usa analisi statica: non può vedere import dinamici, riferimenti a stringhe, plugin
+                    caricati a runtime, o file usati da strumenti esterni come pytest, alembic, o script di deploy.
+                </span>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Scenario</th>
+                        <th>Cosa fare</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>File <code>utils_old.py</code> mai importato, codice identico a un modulo più recente</td>
+                        <td>Eliminare o spostare in <code>/_archive/</code></td>
+                    </tr>
+                    <tr>
+                        <td>File <code>seed.py</code> eseguito manualmente da riga di comando</td>
+                        <td>Non è morto — aggiungere un commento che spiega come usarlo</td>
+                    </tr>
+                    <tr>
+                        <td>File <code>conftest.py</code> o fixture pytest</td>
+                        <td>Non è morto — pytest lo carica dinamicamente</td>
+                    </tr>
+                    <tr>
+                        <td>File importato tramite <code>importlib.import_module("nome_modulo")</code></td>
+                        <td>Non rilevabile staticamente — verificare manualmente</td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 9. SKELETON DELLE FUNZIONI -->
+        <section id="skeleton">
+            <h2>9. Skeleton delle Funzioni</h2>
+            <p>
+                Quando si seleziona un file Python nel pannello, il riquadro <strong>"Skeleton Funzioni"</strong>
+                mostra le firme di tutte le funzioni dichiarate nel file, con i tipi dei parametri
+                e il tipo di ritorno quando presenti.
+            </p>
+
+            <h3>Cosa mostra</h3>
+            <p>Per ogni funzione trovata via AST:</p>
+            <ul>
+                <li>Prefisso <code>async</code> in viola se la funzione è asincrona</li>
+                <li>Nome della funzione</li>
+                <li>Parametri con tipo annotato (<code>nome: Tipo</code>) — solo se l'annotazione è presente nel codice</li>
+                <li>Tipo di ritorno (<code>-&gt; Tipo</code>) — solo se dichiarato</li>
+            </ul>
+
+            <pre><code><span class="cmt"># Esempio di firme nello skeleton</span>
+<span class="fn">get_users</span>() -> List[User]
+<span class="fn">create_user</span>(user: UserCreate, db: Session) -> User
+<span class="fn">delete_user</span>(user_id: int, current: User) -> dict
+<span class="fn">hash_password</span>(plain: str) -> str</code></pre>
+
+            <h3>Come usarlo</h3>
+            <p>Lo skeleton è progettato per una lettura rapida dell'interfaccia pubblica di un modulo,
+            senza dover aprire l'editor. Risponde alla domanda:
+            <em>"Cosa fa questo file? Con quali tipi lavora?"</em></p>
+
+            <div class="callout tip">
+                <span class="callout-icon">&#128161;</span>
+                <span>
+                    Le funzioni <strong>senza annotazioni di tipo</strong> appaiono con firma vuota: <code>nome_funzione()</code>.
+                    Non è un errore — significa solo che il codice non usa le type hint di Python.
+                    Lo skeleton funziona meglio su codice con annotazioni complete (Pydantic, FastAPI, typing).
+                </span>
+            </div>
+
+            <h3>Anteprima sorgente</h3>
+            <p>
+                Sotto lo skeleton, il pannello "Anteprima Sorgente" mostra le prime 60 righe del file.
+                Se il file ha più di 60 righe, viene indicato il numero totale di righe e un avviso
+                di troncamento. L'anteprima è in sola lettura e usa font monospace con sfondo scuro.
+            </p>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 10. EXPORT ARCHITECTURE.JSON -->
+        <section id="export">
+            <h2>10. Export architecture.json</h2>
+            <p>
+                Il pulsante <strong>"Esporta architecture.json"</strong> scarica la struttura completa
+                della scansione corrente come file JSON. Questo file è progettato per essere passato
+                direttamente a un agente AI (Claude, Copilot, ChatGPT) come contesto di onboarding.
+            </p>
+
+            <h3>Struttura del JSON</h3>
+            <pre><code>{
+  <span class="key">"project_metadata"</span>: {
+    <span class="key">"root"</span>: <span class="str">"/path/assoluto/del/progetto"</span>,
+    <span class="key">"scan_timestamp"</span>: <span class="str">"2026-05-17T10:30:00"</span>,
+    <span class="key">"is_demo"</span>: <span class="kw">false</span>
+  },
+  <span class="key">"files"</span>: [
+    {
+      <span class="key">"path"</span>: <span class="str">"app/routers/users.py"</span>,
+      <span class="key">"name"</span>: <span class="str">"users.py"</span>,
+      <span class="key">"type"</span>: <span class="str">".py"</span>,
+      <span class="key">"size_kb"</span>: <span class="num">8.4</span>,
+      <span class="key">"layer"</span>: <span class="str">"router"</span>,
+      <span class="key">"is_dead"</span>: <span class="kw">false</span>,
+      <span class="key">"incoming_count"</span>: <span class="num">1</span>,
+      <span class="key">"imports"</span>: [<span class="str">"fastapi"</span>, <span class="str">"app.core.security"</span>],
+      <span class="key">"exports_api"</span>: [
+        { <span class="key">"method"</span>: <span class="str">"GET"</span>, <span class="key">"path"</span>: <span class="str">"/api/users"</span>, <span class="key">"handler"</span>: <span class="str">"get_users"</span> },
+        { <span class="key">"method"</span>: <span class="str">"POST"</span>, <span class="key">"path"</span>: <span class="str">"/api/users"</span>, <span class="key">"handler"</span>: <span class="str">"create_user"</span> }
+      ],
+      <span class="key">"internal_functions"</span>: [<span class="str">"get_users"</span>, <span class="str">"create_user"</span>],
+      <span class="key">"skeleton"</span>: [
+        { <span class="key">"name"</span>: <span class="str">"get_users"</span>, <span class="key">"signature"</span>: <span class="str">"async def get_users() -> List[User]"</span>, <span class="key">"is_async"</span>: <span class="kw">true</span> }
+      ],
+      <span class="key">"api_calls"</span>: []
+    }
+  ],
+  <span class="key">"links"</span>: [
+    {
+      <span class="key">"source"</span>: <span class="str">"frontend/app.js"</span>,
+      <span class="key">"target"</span>: <span class="str">"app/routers/users.py"</span>,
+      <span class="key">"type"</span>: <span class="str">"HTTP_CALL"</span>,
+      <span class="key">"details"</span>: <span class="str">"GET /api/users"</span>
+    }
+  ]
+}</code></pre>
+
+            <h3>Come passarlo a Claude / AI</h3>
+            <p>
+                Il flusso di lavoro consigliato per un onboarding istantaneo è:
+            </p>
+            <ol class="steps">
+                <li>
+                    <div class="step-body">
+                        <strong>Scansiona il progetto</strong> con myViewer
+                    </div>
+                </li>
+                <li>
+                    <div class="step-body">
+                        <strong>Scarica <code>architecture.json</code></strong> tramite il pulsante in alto a destra
+                    </div>
+                </li>
+                <li>
+                    <div class="step-body">
+                        <strong>Carica il file nella conversazione con Claude</strong> (drag & drop o allegato)
+                        e scrivi:<br>
+                        <em>"Questo è l'architecture.json del progetto. Analizzalo e dimmi: quali file sono critici?
+                        Ci sono file morti da rimuovere? Quali layer hanno più dipendenze?"</em>
+                    </div>
+                </li>
+            </ol>
+
+            <div class="callout tip">
+                <span class="callout-icon">&#128161;</span>
+                <span>
+                    L'<code>architecture.json</code> contiene tutto il necessario per far capire a un agente AI
+                    la struttura del progetto <strong>senza che l'AI debba leggere ogni singolo file sorgente</strong>.
+                    Riduce drasticamente il consumo di token e accelera la comprensione architetturale.
+                </span>
+            </div>
+        </section>
+
+        <hr class="section-sep">
+
+        <!-- 11. GLOSSARIO -->
+        <section id="glossario">
+            <h2>11. Glossario</h2>
+
+            <p class="glossary-term">AST — Abstract Syntax Tree</p>
+            <p class="glossary-def">
+                Rappresentazione ad albero del codice sorgente di un programma, generata da un parser.
+                Ogni nodo dell'albero corrisponde a un costrutto del linguaggio (funzione, import, classe, decoratore).
+                myViewer usa il modulo <code>ast</code> della stdlib Python per leggere i file <code>.py</code>
+                senza eseguirli.
+            </p>
+
+            <p class="glossary-term">Dependency (dipendenza)</p>
+            <p class="glossary-def">
+                Relazione per cui un file A richiede il codice di un file B per funzionare.
+                In Python, le dipendenze sono dichiarate tramite <code>import</code>.
+                Nel frontend, tramite <code>import ... from ...</code> o tag <code>&lt;script src="..."&gt;</code>.
+            </p>
+
+            <p class="glossary-term">Entrypoint</p>
+            <p class="glossary-def">
+                File da cui parte l'esecuzione dell'applicazione. Esempi standard: <code>main.py</code>,
+                <code>app.py</code>, <code>index.html</code>, <code>wsgi.py</code>.
+                myViewer non marca mai questi file come morti, anche se nessun altro li importa esplicitamente.
+            </p>
+
+            <p class="glossary-term">Layer architetturale</p>
+            <p class="glossary-def">
+                Livello logico dell'architettura a cui appartiene un file (router, core, internal, utils, ecc.).
+                La separazione in layer è una pratica standard per mantenere il codice manutenibile:
+                ogni layer ha responsabilità precise e non dovrebbe mescolare logiche di altri layer.
+            </p>
+
+            <p class="glossary-term">Hotspot / HUB</p>
+            <p class="glossary-def">
+                File con un numero elevato di connessioni entranti (in myViewer: 3 o più).
+                Un HUB è un nodo critico: molti altri moduli dipendono da lui.
+                Modificare un HUB richiede analisi dell'impatto su tutti i dipendenti.
+                Esempio tipico: <code>database.py</code> importato da router, internal e utils.
+            </p>
+
+            <p class="glossary-term">Static analysis (analisi statica)</p>
+            <p class="glossary-def">
+                Tecnica di analisi del codice che avviene <strong>senza eseguire il programma</strong>.
+                myViewer usa solo analisi statica: legge il testo dei file e ne estrae struttura
+                tramite AST e regex. Questo significa che è veloce e sicuro, ma non vede
+                comportamenti dinamici (import condizionali, plugin, reflection).
+            </p>
+
+            <p class="glossary-term">Dead code (codice morto)</p>
+            <p class="glossary-def">
+                Codice presente nel repository ma non raggiungibile da nessun percorso di esecuzione.
+                A livello di file, myViewer lo chiama "file morto" o "file orfano":
+                un file che non viene importato da nessuno e non espone endpoint attivi.
+            </p>
+
+            <p class="glossary-term">Import</p>
+            <p class="glossary-def">
+                Istruzione che carica il codice di un altro modulo nel namespace corrente.
+                In Python: <code>import modulo</code> o <code>from modulo import funzione</code>.
+                In JavaScript: <code>import { funzione } from './modulo.js'</code>.
+                Nel grafo di myViewer appare come arco tratteggiato grigio.
+            </p>
+
+            <p class="glossary-term">Decorator / Decoratore</p>
+            <p class="glossary-def">
+                In Python, una funzione che modifica il comportamento di un'altra funzione.
+                FastAPI usa i decoratori per dichiarare gli endpoint HTTP:
+                <code>@app.get("/path")</code> trasforma una funzione normale in un handler HTTP.
+                myViewer legge i decoratori via AST per trovare le rotte API.
+            </p>
+
+            <p class="glossary-term">Router</p>
+            <p class="glossary-def">
+                Componente che instrada le richieste HTTP verso i giusti handler in base al metodo e al path.
+                In FastAPI si usa <code>APIRouter</code> per raggruppare endpoint correlati in file separati,
+                poi inclusi nel <code>app</code> principale con <code>app.include_router()</code>.
+            </p>
+
+            <p class="glossary-term">Middleware</p>
+            <p class="glossary-def">
+                Componente che si interpone tra la richiesta HTTP in arrivo e l'handler finale.
+                Elabora la richiesta (o la risposta) in modo trasversale: autenticazione, logging, CORS,
+                compressione. In FastAPI si aggiunge con <code>app.add_middleware()</code>.
+            </p>
+
+            <p class="glossary-term">Idempotente</p>
+            <p class="glossary-def">
+                Un'operazione è idempotente se eseguirla più volte produce lo stesso risultato
+                di eseguirla una sola volta. GET, PUT e DELETE sono idempotenti.
+                POST non lo è: ogni chiamata crea una nuova risorsa.
+            </p>
+        </section>
+
+    </div><!-- /wrapper -->
+
+</body>
+</html>
