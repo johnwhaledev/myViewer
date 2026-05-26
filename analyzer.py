@@ -204,7 +204,11 @@ def analyze_frontend_file(file_path: Path, file_info: dict):
                 "path": m.group(1).split('?')[0]
             })
 
-        for imp in re.findall(r'(?:import|from|src=)[\'"`].\/([^\'"`]+)[\'"`]', content):
+        # ES6 import/from con percorso relativo ./
+        for imp in re.findall(r'(?:import|from)\s+[\'"`]\.\/([^\'"`]+)[\'"`]', content):
+            file_info["imports"].append(imp)
+        # HTML src= e href= con percorso relativo senza ./
+        for imp in re.findall(r'(?:src|href)=[\'"`]([^\'"`:]+\.(?:js|css|html))[\'"`]', content):
             file_info["imports"].append(imp)
 
     except Exception:
@@ -262,13 +266,19 @@ def build_links(files: list) -> list:
                     break
 
         # Link IMPORT: file → modulo
+        all_paths = {g["path"] for g in files}
         seen_targets: set[str] = set()
         for imp in f["imports"]:
             imp_as_path = imp.replace('.', '/')
+            # Suffix match: "assets/js/ui.js" → "frontend/assets/js/ui.js"
+            suffix_match = next(
+                (p for p in all_paths if p.endswith('/' + imp) or p == imp), None
+            )
             target_path = (
                 stem_index.get(imp) or
                 path_index.get(imp_as_path) or
-                (imp if imp in {g["path"] for g in files} else None)
+                stem_index.get(Path(imp).stem) or
+                suffix_match
             )
             if target_path and target_path != f["path"] and target_path not in seen_targets:
                 seen_targets.add(target_path)
