@@ -3,6 +3,8 @@
 Strumento di visual management per analizzare la struttura di un progetto software.  
 Scansiona un codebase locale, mappa le dipendenze tra file e rileva i file morti (orfani).
 
+[![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/johnwhale)
+
 ![myViewer screenshot](frontend/assets/img/01.png)
 
 ---
